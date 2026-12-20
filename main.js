@@ -23,6 +23,51 @@ let oxygenno = 0;
 let state= "MENU"; 
 
 let deathReason = "";
+
+const deathMessages = {
+    OXYGEN: [
+        "Oxygen Depleted!",
+        "Lungs Frozen :(",
+    ],
+    TIMER: [
+        "Time's Up!",
+        "Signal Lost, Better Luck Next Time!",
+        "Too Slow, You Died!"
+    ],
+    LASER: [
+        "Sliced To Pieces!",
+        "Pulverized By Security Laser!",
+        "Vaporised By Laser!",
+        "Reduced To Dust!"
+    ],
+    DROID: [
+        "Intercepted, Signal Lost!",
+        "Hunted down by Patrol Droid!",
+        "No one Escapes The Patrol Droid!",
+    ],  
+    FIREWALL: [
+        "Hull Overheated!",
+        "Melted By Firewall!",
+        "Suit Compromised! Hot Hot Hot!"
+    ]  
+
+};
+
+function randomDeath(type){
+    const list = deathMessages[type];
+    return list[Math.floor(Math.random()*list.length)];
+}
+
+let statusMsg = "";
+let statusTimer = 0;
+
+function notify(msg, frames = 90){
+    statusMsg = msg;
+    statusTimer = frames;
+}
+
+
+let gameMode = "NORMAL"; // time trial or normal
 const baseoxy = [30, 12, 16, 19, 22, 20, 16, 21, 19, 27, 15, 21, 31];
 let maxoxy = baseoxy[0];
 let hasKey = false;
@@ -38,11 +83,25 @@ const characters =[
 
 let charIndex =0;
 let levelIndex = 0;
+
+let modeIndex = 0;
+const gameModes = [
+    {
+        id: "NORMAL",
+        title: "NORMAL MODE",
+        desc: "25 seconds and an Oxygen limit!",
+    },
+    {
+        id: "TIMETRIAL",
+        title: "TIME TRIAL MODE",
+        desc: "15 seconds and infinite oxygen!"
+    }
+];    
 let selectedChar= characters[0];
 
 function update() {
     document.getElementById("lvl").innerText= level +1;
-    document.getElementById("o2").innerText = maxoxy - oxygenno;
+    document.getElementById("o2").innerText = gameMode === "TIMETRIAL" ? "OO": (maxoxy - oxygenno);
     document.getElementById("key").innerText = hasKey ? "YES" : "NO";
 
    //timer
@@ -59,16 +118,19 @@ function move(dx, dy) {
 
     if (target === "w") return; // Wall
     if (target==="d" && !hasKey) {
-        alert("Need Key");
+        notify("ACCESS DENIED! Get a key!");
         playt(150, "sawtooth", 0.1);
         return;
     }
     player.x = nx;
     player.y = ny;
-    oxygenno++;
+    
+    if (gameMode !== "TIMETRIAL") oxygenno++;
     
     droidmove();
     check();
+
+    if (state !== "PLAYING") return; // stop gthe move function after the player dies
 
     if (target === "o") {
         oxygenno = Math.max(0, oxygenno - 10); // Refill oxygen
@@ -82,7 +144,7 @@ function move(dx, dy) {
         Particlez(nx, ny, "#eab308"); //gold burst key
     } else if (target === "x") {
         playt(120, "sawtooth", 0.3);
-        triggerDeath("Hull Overheat!");
+        triggerDeath(randomDeath("FIREWALL"));
         return;
     } else if (target === "d") {
         if (hasKey) {
@@ -102,7 +164,7 @@ function move(dx, dy) {
             }
             return;
         } else {
-            alert("Need Key");       
+            notify("ACCESS DENIED! Get a key!");      
             playt(150, "sawtooth", 0.1); 
         }
     }
@@ -111,9 +173,9 @@ function move(dx, dy) {
     update();
     draw();
 
-    if (oxygenno >= maxoxy) {
+    if (gameMode !== "TIMETRIAL" && oxygenno >= maxoxy) {
         playt(110, "sawtooth", 0.3);
-        triggerDeath("O2 Depleted! Restarting.....");
+        triggerDeath(randomDeath("OXYGEN"));
     }
 }
 
@@ -156,12 +218,33 @@ window.addEventListener("keydown", (e) => {
             charIndex= (charIndex+1)%characters.length;
         } else if (e.code=== "Enter"|| e.code ==="Space"){
             selectedChar = characters[charIndex];
+            modeIndex= gameMode === "TIMETRIAL" ? 1:0;  
+            state= "MODE";
+        }
+        return;
+    }
+
+    if (state=== "MODE"){
+        if (e.key === "ArrowUp" ||e.key === "ArrowDown" ||e.key ==="ArrowLeft" || e.key === "ArrowRight") {
+            modeIndex=(modeIndex+1) % gameModes.length;
+            playt(440, "sine", 0.06);
+        } else if(e.code === "Enter" || e.code=== "Space"){
+            gameMode = gameModes[modeIndex].id;
+            playt(520, "sine", 0.08);
             state= "LEVELS";
+        } else if (e.key ==="Escape"){
+            state = "SELECT";
         }
         return;
     }
 
     if (state === "LEVELS"){
+        if (e.key === "t" || e.key === "T"){
+            gameMode = gameMode === "TIMETRIAL" ? "NORMAL": "TIMETRIAL";
+            playt(520, "sine", 0.08);
+        }
+
+
         if (e.key=== "ArrowUp"){
             levelIndex =(levelIndex-1 + levels.length) % levels.length;            
         } else if (e.key === "ArrowDown"){
@@ -176,6 +259,16 @@ window.addEventListener("keydown", (e) => {
             }
         }
         return;
+    }
+
+    if (state === "DEATH") {
+        if (e.code === "Enter" || e.code === "Space" || e.key ==="r" || e.key==="R"){
+            state = "PLAYING";
+            startLevel(level);
+        } else if (e.key === "m" || e.key === "M" || e.key === "Escape") {
+            state = "MENU";
+        }
+        return;    
     }
 
     if (state ==="PLAYING"){
@@ -466,7 +559,8 @@ function startLevel(levelNum) {
     draw();
 
     // timer setup
-    levelseconds = 25;
+    
+    levelseconds = gameMode === "TIMETRIAL" ? 15 : 25;
     clearInterval(timerint);
     timerint =setInterval(() => {
         if (state === "PLAYING") {
@@ -474,11 +568,12 @@ function startLevel(levelNum) {
             update();
             if (levelseconds <= 0) {
                 playt(110, "sawtooth", 0.3);
-                triggerDeath("OXYGEN TIMER EXPIRED!");
+                triggerDeath(gameMode === "TIMETRIAL" ? "TIME'S UP, WASTED!" : "OXYGEN TIMER EXPIRED!");
             }
-        }
+        }           
     }, 1000);  
 }
+
 
 
 // draw stuff
@@ -487,14 +582,14 @@ function draw() {
     ctx.textAlign ="center";
 
     if (state=== "MENU"){
-        ctx.fillStyle= "#0f172a";
+        ctx.fillStyle= "#06040a";
         ctx.fillRect(0,0, canvas.width, canvas.height);
 
-        ctx.fillStyle = "#f8fafc";
+        ctx.fillStyle = "#e11d48";
         ctx.font = "bold 36px monospace";
         ctx.fillText("SPOOXYGEN RUSH", canvas.width/ 2, canvas.height / 2-40);
 
-        ctx.fillStyle = "#38bdf8";
+        ctx.fillStyle = "#a78bfa";
         ctx.font= "16px monospace";
         ctx.fillText("Press Space or Arrow Keys to Start", canvas.width / 2, canvas.height/ 2+ 10);
         return;
@@ -521,6 +616,7 @@ function draw() {
         return;
     }
 
+
     if (state === "LEVELS"){
         ctx.fillStyle = "#0f172a";
         ctx.fillRect(0,0, canvas.width, canvas.height);
@@ -539,10 +635,72 @@ function draw() {
             ctx.fillText(statusText, canvas.width/2, canvas.height/2-130 + (i*22));
         }   
         
+        ctx.fillStyle = gameMode === "TIMETRIAL" ? "#f59e0b" : "#94a3b8";
+        ctx.font = "14px monospace";
+        ctx.fillText(`Mode: ${gameMode === "TIMETRIAL" ? "TIME TRIAL (15s, No oxygen limit)" : "NORMAL"} [Press T to toggle]`, canvas.width/2, canvas.height/2 +152);
+        // up down arrows
         ctx.fillStyle="#38bdf8";
         ctx.font= "14px monospace";
         ctx.fillText("Use UP/DOWN arrows to choose, ENTER to launch", canvas.width/2, canvas.height/2 +180); 
         return;   
+    }
+
+    if (state=== "DEATH"){
+        ctx.fillStyle ="#16070c";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // you died text in the death screen
+        ctx.fillStyle ="#ef4444";
+        ctx.font= "18px monospace";
+        ctx.fillText("YOU DIED!", canvas.width/2, canvas.height/2- 50);
+
+        //reason
+        ctx.fillStyle ="#fca5a5";
+        ctx.font ="18px monospace";
+        ctx.fillText(deathReason || "SIGNAL LOST!", canvas.width/2, canvas.height/2 -5);
+
+        //restart
+        ctx.fillStyle = "#f8fafc";
+        ctx.font = "15px monospace";
+        ctx.fillText("Press ENTER / SPACE / R to Restart", canvas.width/2, canvas.height/2 + 45);
+
+        //menu
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "13px monospace";
+        ctx.fillText("Press ESC for MENU", canvas.width/2, canvas.height/2 + 75);
+
+
+        return;
+    }
+
+    if (state === "MODE"){
+        ctx.fillStyle = "#0f172a";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        ctx.fillStyle ="#f8fafc";
+        ctx.font= "bold 28px monospace";
+        ctx.textAlign= "center";
+        ctx.fillText("CHOOSE GAME MODE", canvas.width/2, canvas.height/2 -110);
+
+        for (let i =0; i< gameModes.length; i++) {
+            const m = gameModes[i];
+            const selected = i=== modeIndex;
+            const yPos =canvas.height /2-35 + i*75;
+
+            ctx.fillStyle= selected? "#38bdf8": "#94a3b8";
+            ctx.font ="bold 20px monospace";
+            ctx.fillText(selected ? `> ${m.title} <` : m.title, canvas.width/2, yPos);
+
+            ctx.fillStyle= selected ? "#f8fafc": "#64748b";
+            ctx.font = "13px monospace";
+            ctx.fillText(m.desc, canvas.width/ 2, yPos +22);
+
+        }
+
+        ctx.fillStyle = "#a78bfa";
+        ctx.font ="14px monospace";
+        ctx.fillText("Use Arrow keys to switch, ENTER to confirm, ESC to go back", canvas.width/ 2, canvas.height/2 + 135);
+        return;
     }
 
     ctx.textAlign = "left";
@@ -710,7 +868,32 @@ function draw() {
         ctx.fillRect(dx+14* s, dy+ 2 *s, 4*s, 4* s); //Beacon
     }
 
-    legend(offsetx + gridwidth + 30, offsety);
+    //red tint
+   if (levelseconds <= 5){
+        ctx.fillStyle = "rgba(255, 29, 72, 0.28)";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+   }
+   if (gameMode !== "TIMETRIAL" && maxoxy -oxygenno <=5){
+        ctx.fillStyle = "rgba(225, 29, 72, 0.18)";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+   }
+
+    if (statusTimer > 0){
+        statusTimer--;
+        ctx.save();
+        ctx.textAlign ="center";
+        ctx.fillStyle= "rgba(15, 23, 42,0.9)" 
+        ctx.fillRect(canvas.width/2 -150, 44, 300, 30);
+        ctx.strokeStyle ="#f59e0b";
+        ctx.lineWidth=2;
+        ctx.strokeRect(canvas.width/2- 150, 44, 300,30);
+        ctx.fillStyle ="#fde68a";
+        ctx.font = "bold 13px monospace";
+        ctx.fillText(statusMsg, canvas.width/2, 64);
+        ctx.restore();
+   }
+    
+    legend(offsetx + gridwidth+30, offsety);
 }
 
 function chardraw(px, py, s, c){
@@ -719,7 +902,7 @@ function chardraw(px, py, s, c){
         return;
     }
     //Suit nd tail
-    ctx.strokeStyle =c.color;
+    ctx.strokeStyle = c.color;
     ctx.lineWidth = 3*s;
     ctx.beginPath();
     ctx.arc(px +6*s, py +20 * s, 6* s, Math.PI * 0.5, Math.PI *1.5, false);
@@ -921,8 +1104,8 @@ function legend(lx, ly){
 
     //draw the legend
     const items = [
-        {label: "Laika (You)", drawitem: (x, y) => {
-        ctx.fillStyle = "#d97706";
+        {label: `${selectedChar.name}(You)`, drawitem: (x, y) => {
+        ctx.fillStyle = selectedChar.color;
         ctx.beginPath();
         ctx.arc(x +8, y+8, 6,0, Math.PI *2);
         ctx.fill();
