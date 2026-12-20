@@ -71,7 +71,8 @@ let gameMode = "NORMAL"; // time trial or normal
 const baseoxy = [30, 12, 16, 19, 22, 20, 16, 21, 19, 27, 15, 21, 31];
 let maxoxy = baseoxy[0];
 let hasKey = false;
-let unlocked =0; //levels unlocked
+let unlocked =Number(localStorage.getItem("spooxunlocked")) ||0; //levels unlocked
+
 
 const characters =[
     {name: "Laika", type: "dog", color: "#d97706", suit: "#e2e8f0", accent: "#b45309", desc: "The space dog!"},
@@ -147,26 +148,21 @@ function move(dx, dy) {
         triggerDeath(randomDeath("FIREWALL"));
         return;
     } else if (target === "d") {
-        if (hasKey) {
-
-            clearInterval(timerint);
-
-            
-            playt(1046.5, "sine", 0.25); // Sect clear
-            if (level >= unlocked && unlocked < levels.length -1){
-                unlocked++;
-            }
-            level++;
-            if (level < levels.length) {
-                startLevel(level);
-            } else {            
-                state = "LEVELS";
-            }
-            return;
-        } else {
-            notify("ACCESS DENIED! Get a key!");      
-            playt(150, "sawtooth", 0.1); 
+        clearInterval(timerint);
+        
+        playt(1046.5, "sine", 0.25); // Sect clear
+        if (level >= unlocked && unlocked < levels.length -1){
+            unlocked++;
+            localStorage.setItem("spooxunlocked", unlocked);
         }
+        level++;
+        if (level < levels.length) {
+            startLevel(level);
+        } else {            
+            state = "LEVELS";
+        }
+        return;
+      
     }
     
     playt(300, "sine", 0.03); // Movement sound
@@ -466,13 +462,13 @@ function droidmove(){
         let nx = d.x + d.dx;
         let ny = d.y + d.dy;
         // Turn around if path is not available
-        if (grid[ny][nx] ==="w") {
+        if (grid[ny][nx] ==="w" ||grid[ny][nx] === "d") {
             d.dx *= -1;
             d.dy *= -1;
             nx =d.x+ d.dx;
             ny= d.y +d.dy;
         }
-        if (grid[ny][nx] !== "w") {
+        if (grid[ny][nx] !== "w" && grid[ny][nx] !== "d") {
             d.x = nx;
             d.y =ny;
         }
@@ -610,7 +606,7 @@ function draw() {
         ctx.fillText(`> ${c.name} <`, canvas.width/2, canvas.height/2 -20);
         chardraw(canvas.width / 2-24, canvas.height / 2-10, 1.5, c);
 
-        ctx.fillStyle = "#94a38b";
+        ctx.fillStyle = "#94a3b8";
         ctx.font = "14px monospace";
         ctx.fillText("Use LEFT/RIGHT arrows to switch, ENTER to select", canvas.width/2, canvas.height/2 +80);
         return;
