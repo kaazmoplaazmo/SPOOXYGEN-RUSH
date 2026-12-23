@@ -548,6 +548,8 @@ function startLevel(levelNum) {
                 droids.push({x:c, y: r, dx: 1, dy:0});
                 grid[r][c] = ".";
             }
+
+            ctx.fillStyle = "#06040a";// add same purplish color ive added everywhere else
         }
     }
     
@@ -592,7 +594,7 @@ function draw() {
     }
 
     if (state ==="SELECT"){
-        ctx.fillStyle = "#0f172a";
+        ctx.fillStyle = "#06040a";
         ctx.fillRect(0,0, canvas.width, canvas.height);
 
         ctx.fillStyle = "#f8fafc";
@@ -614,7 +616,7 @@ function draw() {
 
 
     if (state === "LEVELS"){
-        ctx.fillStyle = "#0f172a";
+        ctx.fillStyle ="#06040a";
         ctx.fillRect(0,0, canvas.width, canvas.height);
 
         ctx.fillStyle ="#f8fafc";
@@ -670,7 +672,7 @@ function draw() {
     }
 
     if (state === "MODE"){
-        ctx.fillStyle = "#0f172a";
+        ctx.fillStyle = "#06040a";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
 
         ctx.fillStyle ="#f8fafc";
@@ -699,6 +701,8 @@ function draw() {
         return;
     }
 
+    ctx.fillStyle = "#06040a";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.textAlign = "left";
     const gridcols = grid[0] ? grid[0].length : 12;
     const gridrows = grid.length || 8;
@@ -709,6 +713,11 @@ function draw() {
     const offsetx = Math.floor(Math.max(20, (canvas.width -totalwidth)/2));
     const offsety =Math.floor(Math.max(60, (canvas.height - gridheight)/2));
     const s = TILE/32;
+
+
+    //inner ship color red black
+    ctx.fillStyle = "#16070c";
+    ctx.fillRect(offsetx, offsety, gridwidth, gridheight);
 
     for (let r = 0; r < grid.length; r++) {
         for (let c = 0; c < grid[r].length; c++) {
