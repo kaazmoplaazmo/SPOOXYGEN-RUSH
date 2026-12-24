@@ -6,6 +6,10 @@ Continued from PawXygen Rush (https://github.com/kaazmoplaazmo/PawXygen-Rush)
 
 
 
+Demo: https://spooxygen-rush.vercel.app/
+
+Download and extract all files, open index.html to play.
+
 A fast paced, retro grid puzzle game made with html canvas and javascript. Go through 13 thrilling levels of space horror, get the key and reach the exit before you run out of air and time.
 
 
