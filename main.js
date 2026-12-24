@@ -2,7 +2,7 @@ const canvas = document.getElementById("gc");
 const ctx = canvas.getContext("2d");
 const TILE = 56;
 
-const bgm = new Audio("bgmusic.mp3");
+const bgm = new Audio("thrillental.mp3");
 bgm.loop =true;
 bgm.volume= 0.25; 
 
